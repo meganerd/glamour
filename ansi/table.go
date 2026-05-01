@@ -73,7 +73,7 @@ func (e *TableElement) Render(w io.Writer, ctx RenderContext) error {
 }
 
 func (e *TableElement) setStyles(ctx RenderContext) {
-	ctx.table.lipgloss = ctx.table.lipgloss.StyleFunc(func(_, col int) lipgloss.Style {
+	ctx.table.lipgloss = ctx.table.lipgloss.StyleFunc(func(row, col int) lipgloss.Style {
 		st := lipgloss.NewStyle().Inline(false)
 		// Default Styles
 		st = st.Margin(0, 1)
@@ -93,8 +93,40 @@ func (e *TableElement) setStyles(ctx RenderContext) {
 			// do nothing
 		}
 
+		// Apply alternating row styles to data rows. Header is row -1
+		// (lipgloss table.HeaderRow); data rows are 0-indexed.
+		if row >= 0 {
+			rowStyle := ctx.options.Styles.Table.OddRow
+			if (row+1)%2 == 0 {
+				rowStyle = ctx.options.Styles.Table.EvenRow
+			}
+			st = applyRowStyle(st, rowStyle)
+		}
+
 		return st
 	})
+}
+
+func applyRowStyle(st lipgloss.Style, rs StylePrimitive) lipgloss.Style {
+	if rs.BackgroundColor != nil {
+		st = st.Background(lipgloss.Color(*rs.BackgroundColor))
+	}
+	if rs.Color != nil {
+		st = st.Foreground(lipgloss.Color(*rs.Color))
+	}
+	if rs.Bold != nil && *rs.Bold {
+		st = st.Bold(true)
+	}
+	if rs.Italic != nil && *rs.Italic {
+		st = st.Italic(true)
+	}
+	if rs.Faint != nil && *rs.Faint {
+		st = st.Faint(true)
+	}
+	if rs.Underline != nil && *rs.Underline {
+		st = st.Underline(true)
+	}
+	return st
 }
 
 func (e *TableElement) setBorders(ctx RenderContext) {
